@@ -61,11 +61,14 @@ export interface CableShowcaseItem {
   alt: string;
   headline: string;
   summary: string;
+  width: number;
+  height: number;
+  axisY: number;
   callouts: {
     layer: string;
-    title: string;
     detail: string;
-    depthIndex: 0 | 1 | 2;
+    x: number;
+    y: number;
   }[];
 }
 
@@ -437,25 +440,14 @@ export const CABLE_GALLERY: CableShowcaseItem[] = [
     headline: '三级正交嵌套几何，全长参数化零干涉编织。',
     summary:
       '子束顺时针、声道束逆时针、总绞顺时针的三级正交对称绞合，外覆密织纯碳纤维阻尼护网，在电磁对称、超低回路阻抗与柔顺佩戴间达成严格物理平衡。',
+    width: 2400, height: 1245, axisY: .58,
     callouts: [
-      {
-        layer: '导体几何',
-        title: '三级正交对称绞合',
-        detail: '多股独立绝缘精绞束逐级反向正交嵌套，消除集肤与邻近效应带来的相位畸变。',
-        depthIndex: 0,
-      },
-      {
-        layer: '介质公差',
-        title: '十万组蒙特卡洛公差筛选',
-        detail: '结合二维静电场有限元收敛求解，严控每米分布电容与电感一致性。',
-        depthIndex: 1,
-      },
-      {
-        layer: '阻尼护网',
-        title: '密织纯碳纤维阻尼层',
-        detail: '全长参数化三维中心线零碰撞验证，柔和垂坠且大幅抑制听诊器效应。',
-        depthIndex: 2,
-      },
+      { layer: '碳纤维护网', x: .29, y: .475,
+        detail: '外层碳纤维交错编织，细密的网孔随弯曲开合，为线身提供柔性的机械阻尼。' },
+      { layer: '绝缘套管', x: .425, y: .582,
+        detail: '护网收口处露出透明套管，隔开编织层与内部各自绝缘的导线。' },
+      { layer: '三级绞合', x: .65, y: .725,
+        detail: '从子束、声道束到总绞，相邻两级的绞向相反。沿一股导线往回看，可以辨认三种绞距。' },
     ],
   },
   {
@@ -468,25 +460,14 @@ export const CABLE_GALLERY: CableShowcaseItem[] = [
     headline: '空气隙混合介质结构，还原毫无阻滞的高频空气感。',
     summary:
       '专为高灵敏度旗舰耳塞与参考级头戴耳机打造。采用连续分叉零中段焊点工艺与精密空气隙几何支撑，显著降低有效介电常数与高频衰减。',
+    width: 2250, height: 1140, axisY: .525,
     callouts: [
-      {
-        layer: '连续分叉',
-        title: '零中段焊点完整走线',
-        detail: '从插头端直达换能器接口保持导体连续，避免中间接点引入阻抗突变。',
-        depthIndex: 0,
-      },
-      {
-        layer: '空气隙介质',
-        title: '低损耗混合介质排布',
-        detail: '以精密几何结构降低有效介电损耗，让泛音衰减保持自然通透。',
-        depthIndex: 1,
-      },
-      {
-        layer: '双盲验证',
-        title: '可重复双盲统计检验',
-        detail: '每一版定型线材均配以实测电参数与双盲听觉验证闭环，拒绝主观玄学。',
-        depthIndex: 2,
-      },
+      { layer: '编织护层', x: .35, y: .54,
+        detail: '碳纤维外网下方还有一层玻璃纤维编织网。两层编织物分别承担表面耐磨和内部隔离。' },
+      { layer: '螺旋绕包', x: .544, y: .64,
+        detail: '白色纸带沿线身螺旋绕包，后一圈搭在前一圈的边缘，约束内部线束的相对移动。' },
+      { layer: '双声道线芯', x: .77, y: .735,
+        detail: '两组声道导线在末端展开，分叉处保持导体连续。线芯间的空气隙也是介质的一部分。' },
     ],
   },
   {
@@ -499,25 +480,14 @@ export const CABLE_GALLERY: CableShowcaseItem[] = [
     headline: '五层梯度复合屏蔽与空位星绞，锁住微弱模拟信号的绝对纯净。',
     summary:
       '为桌面三体与大尺寸旗舰分体系统定制的模拟信号桥梁。五层宽频屏蔽矩阵覆盖工频至高频射频干扰，配以对称空位星绞低容拓扑，确保微动态毫发无损地抵达放大级。',
+    width: 2250, height: 1140, axisY: .525,
     callouts: [
-      {
-        layer: '空位星绞',
-        title: '对称低容抗磁通芯线',
-        detail: '几何抵消外部磁通干扰，同时把线间分布电容压至极低水准。',
-        depthIndex: 0,
-      },
-      {
-        layer: '五层屏蔽',
-        title: '宽频梯度法拉第防护',
-        detail: '五层复合屏蔽协同工作，在复杂现代家居电磁环境中守住漆黑本底。',
-        depthIndex: 1,
-      },
-      {
-        layer: '精密端接',
-        title: '端到端阻抗连续互联',
-        detail: '为全平衡与单端系统匹配低阻精密端接，让整条信号高速路零短板。',
-        depthIndex: 2,
-      },
+      { layer: '阻尼网', x: .237, y: .46,
+        detail: '最外层的玻璃纤维网保护线身，两层铜编织网之间另有棉质隔层，缓冲弯折时的摩擦。' },
+      { layer: '铜编织屏蔽', x: .573, y: .645,
+        detail: '向内看，第二层铜网在此收束。内外两道编织屏蔽围绕同一束信号线芯展开。' },
+      { layer: '绝缘套管', x: .656, y: .673,
+        detail: '琥珀色的聚酰亚胺管位于铜网内侧，将中心线芯与屏蔽层隔开。' },
     ],
   },
 ];

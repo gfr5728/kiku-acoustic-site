@@ -1,116 +1,90 @@
-import { useId, useLayoutEffect, useRef } from 'react';
-import { X } from 'lucide-react';
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { clamp, reducedMotion } from '../canvas/frameClock';
-import { SITE_COPY } from '../content/catalog';
-import type { HardwareProduct } from '../content/catalog';
+import { SITE_COPY, type HardwareProduct } from '../content/catalog';
 import { HardwareSchematic } from './HardwareSchematic';
 
-export type Inspection = { product: HardwareProduct; trigger: HTMLButtonElement; keyboard: boolean };
+export type Inspection = { product: HardwareProduct; trigger: HTMLButtonElement };
 
-export function InspectionDrawer({ inspection, onClose }: { inspection: Inspection; onClose: () => void }) {
-  const title = useId();
+interface SheetProps {
+  title: string;
+  trigger: HTMLButtonElement;
+  onClose: () => void;
+  children: ReactNode;
+  tools?: ReactNode;
+  wide?: boolean;
+}
+
+export function MuseumSheet({ title, trigger, onClose, children, tools, wide }: SheetProps) {
+  const label = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
-  const animation = useRef<Animation | null>(null);
-  const closing = useRef(false);
-  const pressedBackdrop = useRef(false);
-  const { product, trigger, keyboard } = inspection;
-
-  function animate(surface: HTMLElement, frames: Keyframe[]) {
-    const style = getComputedStyle(surface);
-    return surface.animate(frames, {
-      duration: 280,
-      easing: style.getPropertyValue('--ease-drawer').trim(),
-      fill: 'both',
-    });
-  }
+  const backdrop = useRef(false);
 
   useLayoutEffect(() => {
     const modal = dialog.current!;
-    const surface = panel.current!;
+    const sheet = panel.current!;
     modal.showModal();
     closeButton.current?.focus({ preventScroll: true });
-
-    const rect = surface.getBoundingClientRect();
+    const rect = sheet.getBoundingClientRect();
     const source = trigger.getBoundingClientRect();
     const x = clamp(source.left + source.width / 2 - rect.left, 0, rect.width);
     const y = clamp(source.top + source.height / 2 - rect.top, 0, rect.height);
-    surface.style.transformOrigin = `${x}px ${y}px`;
-    if (!keyboard && !reducedMotion.matches) {
-      const offset = getComputedStyle(surface).getPropertyValue('--drawer-offset').trim();
-      animation.current = animate(surface, [
-        { opacity: 0, transform: offset },
-        { opacity: 1, transform: 'none' },
-      ]);
-    }
-    function finishForReducedMotion() {
-      if (reducedMotion.matches) animation.current?.finish();
-    }
-    reducedMotion.addEventListener('change', finishForReducedMotion);
+    sheet.style.transformOrigin = `${x}px ${y}px`;
+    const entrance = reducedMotion.matches ? null : sheet.animate([
+      { opacity: .25, transform: wide ? 'scale(.975)' : 'translateX(4%) scale(.96)' },
+      { opacity: 1, transform: 'none' },
+    ], { duration: 260, easing: getComputedStyle(sheet).getPropertyValue('--curve').trim() });
+    function settle() { entrance?.finish(); }
+    reducedMotion.addEventListener('change', settle);
     return () => {
-      reducedMotion.removeEventListener('change', finishForReducedMotion);
-      animation.current?.cancel();
-      if (modal.open) modal.close();
+      reducedMotion.removeEventListener('change', settle);
+      entrance?.cancel();
+      modal.close();
       trigger.focus({ preventScroll: true });
     };
-  }, [keyboard, trigger]);
+  }, [trigger, wide]);
 
-  function close(immediate: boolean) {
-    const modal = dialog.current;
-    const surface = panel.current;
-    if (!modal?.open || !surface) return;
-    function finish() {
-      modal?.close();
-      onClose();
-    }
-    if (immediate || reducedMotion.matches) {
-      animation.current?.cancel();
-      finish();
-      return;
-    }
-    if (closing.current) return;
-    closing.current = true;
-    const current = getComputedStyle(surface);
-    const from = { opacity: current.opacity, transform: current.transform };
-    const offset = current.getPropertyValue('--drawer-offset').trim();
-    animation.current?.cancel();
-    animation.current = animate(surface, [from, { opacity: 0, transform: offset }]);
-    animation.current.onfinish = finish;
-  }
-
-  return (
-    <dialog ref={dialog} className="inspection-dialog" aria-labelledby={title}
-      onCancel={event => { event.preventDefault(); close(true); }}
-      onPointerDown={event => { pressedBackdrop.current = event.target === event.currentTarget; }}
-      onClick={event => {
-        if (event.target === event.currentTarget && pressedBackdrop.current) close(false);
-        pressedBackdrop.current = false;
-      }}>
-      <div ref={panel} className="inspection-panel">
-        <div className="inspection-top">
-          <p className="inspection-tier">{product.series}</p>
-          <button ref={closeButton} type="button" className="inspection-close" aria-label={SITE_COPY.closeDrawer}
-            onClick={event => close(event.detail === 0)}><X size={20} aria-hidden="true" /></button>
-        </div>
-        <h2 id={title}>{product.name}</h2>
-        <p className="inspection-subtitle">{product.zhName}</p>
-        <div className="inspection-meta">
-          <span>{product.widthMm} × {product.heightMm} mm</span>
-          <span className="inspection-status">{product.status}</span>
-        </div>
-        <figure className="inspection-image">
-          {product.image
-            ? <img src={product.image.src} alt={product.image.alt} decoding="async" />
-            : <HardwareSchematic product={product} />}
-          <figcaption>{product.image?.caption ?? SITE_COPY.schematicCaption}</figcaption>
-        </figure>
-        <p className="inspection-description">{product.description}</p>
-        <dl className="inspection-metrics">
-          {product.architectureMetrics.map(metric => <div key={metric.label}><dt>{metric.label}</dt><dd>{metric.value}</dd></div>)}
-        </dl>
-        <ul className="inspection-highlights">{product.highlights.map(highlight => <li key={highlight}>{highlight}</li>)}</ul>
+  return <dialog ref={dialog} className="museum-dialog" aria-labelledby={label}
+    onCancel={e => { e.preventDefault(); onClose(); }}
+    onPointerDown={e => { backdrop.current = e.target === e.currentTarget; }}
+    onClick={e => {
+      if (backdrop.current && e.target === e.currentTarget) onClose();
+      backdrop.current = false;
+    }}>
+    <div ref={panel} className={wide ? 'sheet enlargement' : 'sheet inspection'}>
+      <div className="sheet-head">
+        <h2 id={label}>{title}</h2>
+        {tools}
+        <button className="sheet-close" ref={closeButton} aria-label={wide ? '关闭大图' : SITE_COPY.closeDrawer}
+          onClick={onClose}>
+          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+            <path d="M3 3 17 17 M17 3 3 17" stroke="currentColor" strokeWidth="1.25" />
+          </svg>
+        </button>
       </div>
-    </dialog>
-  );
+      {children}
+    </div>
+  </dialog>;
+}
+
+export function InspectionDrawer({ inspection, onClose }: { inspection: Inspection; onClose: () => void }) {
+  const { product, trigger } = inspection;
+  return <MuseumSheet title={product.name} trigger={trigger} onClose={onClose}>
+    <div className="inspection-content">
+      <p className="inspection-type">{product.zhName}</p>
+      <figure>
+        {product.image
+          ? <img src={product.image.src} alt={product.image.alt} />
+          : <HardwareSchematic product={product} />}
+        <figcaption>{product.image?.caption ?? '正立面比例示意'}</figcaption>
+      </figure>
+      <dl>
+        <div><dt>面板尺寸</dt><dd>{product.widthMm} × {product.heightMm} mm</dd></div>
+        {product.architectureMetrics.map(({ label, value }) =>
+          <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+      </dl>
+      <ul>{product.highlights.map(point => <li key={point}>{point}</li>)}</ul>
+    </div>
+  </MuseumSheet>;
 }

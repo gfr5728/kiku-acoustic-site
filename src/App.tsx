@@ -1,62 +1,44 @@
-import { useEffect, useState } from 'react';
-import { NAV_ITEMS } from './content/catalog';
-import { PrismNav } from './components/PrismNav';
-import { Hero } from './sections/Hero';
-import { AcousticCinema } from './sections/AcousticCinema';
-
-import { ScaleLineup } from './sections/ScaleLineup';
-import { EditorialMatrix } from './sections/EditorialMatrix';
-import { CableGallery } from './sections/CableGallery';
-import { Ecosystem } from './sections/Ecosystem';
-import { Colophon } from './sections/Colophon';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { MonolithNav } from './components/MonolithNav';
+import { LightCinema, type CinemaHandle } from './sections/LightCinema';
+import { FamilyMonograph } from './sections/FamilyMonograph';
+import { CraftMonograph } from './sections/CraftMonograph';
+import { CableMonograph } from './sections/CableMonograph';
+import { Colophon, HorizonMonograph } from './sections/HorizonMonograph';
+import { chapters } from './stage/cinemaState';
 
 export function App() {
-  const [active, setActive] = useState('');
-
-  useEffect(() => {
-    const sections = NAV_ITEMS.map(item => document.getElementById(item.id)!);
-    let frame = 0;
-    function update() {
-      frame = 0;
-      const activationLine = Math.min(150, window.innerHeight * .25);
-      let current: HTMLElement | undefined;
-      for (const section of sections) {
-        if (section.getBoundingClientRect().top <= activationLine) current = section;
-      }
-      const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 3;
-      setActive(atEnd ? sections[sections.length - 1].id : current?.id ?? '');
-    }
-    function requestUpdate() {
-      if (!frame) frame = requestAnimationFrame(update);
-    }
-    window.addEventListener('scroll', requestUpdate, { passive: true });
-    window.addEventListener('resize', requestUpdate);
-    const layout = new ResizeObserver(requestUpdate);
-    layout.observe(document.getElementById('main')!);
-    const fragment = document.getElementById(window.location.hash.slice(1));
-    fragment?.scrollIntoView({ behavior: 'instant' });
-    update();
-    return () => {
-      window.removeEventListener('scroll', requestUpdate);
-      window.removeEventListener('resize', requestUpdate);
-      layout.disconnect();
-      cancelAnimationFrame(frame);
-    };
+  const [active, setActive] = useState(0);
+  const cinema = useRef<CinemaHandle>(null);
+  const jump = useCallback((index: number) => {
+    const hash = '#' + chapters[index].id;
+    if (location.hash !== hash) history.pushState(null, '', hash);
+    cinema.current?.seek(index);
   }, []);
 
-  return (
-    <>
-      <a href="#main" className="skip-link">跳到主要内容</a>
-      <PrismNav active={active} />
-      <main id="main" tabIndex={-1}>
-        <Hero />
-        <AcousticCinema />
-        <ScaleLineup />
-        <EditorialMatrix />
-        <CableGallery />
-        <Ecosystem />
-      </main>
-      <Colophon />
-    </>
-  );
+  useEffect(() => {
+    function follow() {
+      const i = chapters.findIndex(chapter => '#' + chapter.id === location.hash);
+      if (i >= 0) cinema.current?.seek(i, true);
+      else if (!location.hash) cinema.current?.seek(0, true);
+      else if (['#craft', '#cables', '#horizon'].includes(location.hash)) {
+        document.getElementById(location.hash.slice(1))?.scrollIntoView();
+      }
+    }
+    if (location.hash) follow();
+    window.addEventListener('hashchange', follow);
+    return () => window.removeEventListener('hashchange', follow);
+  }, []);
+
+  return <>
+    <MonolithNav active={active} jump={jump} />
+    <main>
+      <LightCinema ref={cinema} onChapter={setActive} jump={jump} />
+      <FamilyMonograph />
+      <CraftMonograph />
+      <CableMonograph />
+      <HorizonMonograph />
+    </main>
+    <Colophon jump={jump} />
+  </>;
 }
