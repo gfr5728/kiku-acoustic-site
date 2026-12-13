@@ -1,65 +1,67 @@
-import { useEffect, useRef, useState } from 'react';
-import { AudioLines, Menu, X } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { NAV_ITEMS, SITE_COPY, THEME_MODES } from '../content/catalog';
 import type { ThemeMode } from '../content/catalog';
 import { invalidatePalette } from '../canvas/frameClock';
 
-const storageKey = 'kiku-acoustic-theme';
-
-function initialTheme(): ThemeMode {
-  try {
-    return THEME_MODES.find(theme => theme.id === localStorage.getItem(storageKey))?.id ?? 'gold';
-  } catch {
-    return 'gold';
-  }
-}
+const storageKey = 'kiku-v2-theme';
 
 export function PrismNav({ active }: { active: string }) {
-  const [theme, setTheme] = useState(initialTheme);
+  const [theme, setTheme] = useState<ThemeMode>(() =>
+    document.documentElement.dataset.theme === 'ivory' ? 'ivory' : 'obsidian',
+  );
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
+  const brand = useRef<HTMLAnchorElement>(null);
+
+  useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
-    invalidatePalette();
+    document.querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', theme === 'ivory' ? '#F7F5F0' : '#0D0D11');
     try {
       localStorage.setItem(storageKey, theme);
     } catch {
-      // The current session can still change theme with storage disabled.
+      // Theme switching also works in sessions with storage disabled.
     }
+    invalidatePalette();
   }, [theme]);
 
   return (
-    <header className="nav-position" onKeyDown={event => {
+    <header className="site-header" onKeyDown={event => {
       if (event.key === 'Escape' && open) {
+        event.preventDefault();
         setOpen(false);
-        toggle.current?.focus();
+        (toggle.current?.offsetWidth ? toggle.current : brand.current)?.focus();
       }
     }}>
-      <div className="prism-nav floating-glass">
-        <a href="#top" className="nav-brand" onClick={() => setOpen(false)}>
-          <AudioLines size={23} strokeWidth={1.35} aria-hidden="true" /><span>{SITE_COPY.kiku}</span>
+      <div className="prism-nav shell">
+        <a ref={brand} href="#top" className="nav-brand" onClick={() => setOpen(false)}>
+          <span className="acoustic-mark" aria-hidden="true"><i /><i /><i /></span>
+          {SITE_COPY.brand}
         </a>
         <button type="button" className="menu-toggle" ref={toggle} aria-expanded={open} aria-controls="nav-panel"
-          onClick={() => setOpen(!open)}>{open ? <X size={17} aria-hidden="true" /> : <Menu size={17} aria-hidden="true" />}
-          {open ? SITE_COPY.closeMenu : SITE_COPY.openMenu}
+          onClick={() => setOpen(value => !value)}>
+          <span className="menu-glyph" aria-hidden="true"><i /><i /></span>
+          {open ? SITE_COPY.menuClose : SITE_COPY.menuOpen}
         </button>
         <div className="nav-panel" id="nav-panel" data-open={open}>
-          <nav aria-label={SITE_COPY.navigation}>
-            {NAV_ITEMS.map(item => (
-              <a key={item.id} href={`#${item.id}`} aria-current={active === item.id ? 'location' : undefined}
-                onClick={() => setOpen(false)}>{item.label}</a>
-            ))}
-          </nav>
-          <fieldset className="theme-tuner">
-            <legend className="sr-only">{SITE_COPY.tuner}</legend>
-            {THEME_MODES.map(item => (
-              <label key={item.id} title={item.subtitle}>
-                <input type="radio" name="acoustic-theme" checked={theme === item.id} onChange={() => setTheme(item.id)} value={item.id} />
-                <span className="theme-swatch" style={{ backgroundColor: item.swatch }} aria-hidden="true" />
-                <span>{item.label.split(' ').at(-1)}</span>
-              </label>
-            ))}
-          </fieldset>
+          <div className="nav-sheet">
+            <nav className="chapter-nav" aria-label={SITE_COPY.navLabel}>
+              {NAV_ITEMS.map(item => (
+                <a key={item.id} href={`#${item.id}`} aria-current={active === item.id ? 'location' : undefined}
+                  onClick={() => setOpen(false)}>{item.label}</a>
+              ))}
+            </nav>
+            <fieldset className="theme-tuner">
+              <legend className="sr-only">{SITE_COPY.themeLabel}</legend>
+              {THEME_MODES.map(item => (
+                <label key={item.id}>
+                  <input type="radio" name="acoustic-theme" checked={theme === item.id}
+                    onChange={() => setTheme(item.id)} value={item.id} />
+                  <span>{item.zhLabel}</span>
+                </label>
+              ))}
+            </fieldset>
+          </div>
         </div>
       </div>
     </header>

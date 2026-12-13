@@ -1,60 +1,62 @@
 import { useEffect, useState } from 'react';
-import { MotionConfig } from 'motion/react';
-import { NAV_ITEMS, SITE_COPY } from './content/catalog';
+import { NAV_ITEMS } from './content/catalog';
 import { PrismNav } from './components/PrismNav';
 import { Hero } from './sections/Hero';
-import { SignalHighway } from './sections/SignalHighway';
-import { LiveLab } from './sections/LiveLab';
-import { HardwareMatrix } from './sections/HardwareMatrix';
-import { RelayAttenuator } from './sections/RelayAttenuator';
+import { AcousticCinema } from './sections/AcousticCinema';
+
+import { ScaleLineup } from './sections/ScaleLineup';
+import { EditorialMatrix } from './sections/EditorialMatrix';
 import { CableGallery } from './sections/CableGallery';
 import { Ecosystem } from './sections/Ecosystem';
 import { Colophon } from './sections/Colophon';
 
 export function App() {
   const [active, setActive] = useState('');
+
   useEffect(() => {
-    const sections = NAV_ITEMS.flatMap(item => {
-      const element = document.getElementById(item.id);
-      return element ? [element] : [];
-    });
+    const sections = NAV_ITEMS.map(item => document.getElementById(item.id)!);
     let frame = 0;
     function update() {
       frame = 0;
-      const activationLine = Math.min(180, window.innerHeight * .28);
-      let current = '';
+      const activationLine = Math.min(150, window.innerHeight * .25);
+      let current: HTMLElement | undefined;
       for (const section of sections) {
-        if (section.getBoundingClientRect().top <= activationLine) current = section.id;
+        if (section.getBoundingClientRect().top <= activationLine) current = section;
       }
-      setActive(current);
+      const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 3;
+      setActive(atEnd ? sections[sections.length - 1].id : current?.id ?? '');
     }
-    function request() {
+    function requestUpdate() {
       if (!frame) frame = requestAnimationFrame(update);
     }
-    window.addEventListener('scroll', request, { passive: true });
-    window.addEventListener('resize', request);
-    const layout = new ResizeObserver(request);
-    for (const section of sections) layout.observe(section);
-    const fragment = window.location.hash.slice(1);
-    const initialSection = fragment && document.getElementById(fragment);
-    if (initialSection) initialSection.scrollIntoView({ behavior: 'instant' });
+    window.addEventListener('scroll', requestUpdate, { passive: true });
+    window.addEventListener('resize', requestUpdate);
+    const layout = new ResizeObserver(requestUpdate);
+    layout.observe(document.getElementById('main')!);
+    const fragment = document.getElementById(window.location.hash.slice(1));
+    fragment?.scrollIntoView({ behavior: 'instant' });
     update();
     return () => {
-      window.removeEventListener('scroll', request);
-      window.removeEventListener('resize', request);
+      window.removeEventListener('scroll', requestUpdate);
+      window.removeEventListener('resize', requestUpdate);
       layout.disconnect();
       cancelAnimationFrame(frame);
     };
   }, []);
 
   return (
-    <MotionConfig reducedMotion="user">
-      <a href="#main" className="skip-link">{SITE_COPY.skip}</a>
+    <>
+      <a href="#main" className="skip-link">跳到主要内容</a>
       <PrismNav active={active} />
       <main id="main" tabIndex={-1}>
-        <Hero /><SignalHighway /><LiveLab /><HardwareMatrix /><RelayAttenuator /><CableGallery /><Ecosystem />
+        <Hero />
+        <AcousticCinema />
+        <ScaleLineup />
+        <EditorialMatrix />
+        <CableGallery />
+        <Ecosystem />
       </main>
       <Colophon />
-    </MotionConfig>
+    </>
   );
 }

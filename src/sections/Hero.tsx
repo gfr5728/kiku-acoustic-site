@@ -1,44 +1,70 @@
 import { useEffect, useRef } from 'react';
-import type { CSSProperties } from 'react';
-import { ArrowDownRight } from 'lucide-react';
+import { finePointer, mountCanvas, reducedMotion } from '../canvas/frameClock';
+import { drawHeroRibbon, stepSpring } from '../canvas/cinemaEngine';
 import { HERO_COPY } from '../content/catalog';
-import { startHeroField } from '../canvas/heroField';
 
 export function Hero() {
   const section = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+
   useEffect(() => {
-    if (canvas.current && section.current) return startHeroField(canvas.current, section.current);
+    const host = section.current!;
+    const target = { x: 0, y: 0, strength: 0 };
+    const x = { value: 0, velocity: 0 };
+    const y = { value: 0, velocity: 0 };
+    const strength = { value: 0, velocity: 0 };
+    let time = 0;
+
+    const field = mountCanvas(canvas.current!, ({ ctx, width, height, dt, colors }) => {
+      time += dt;
+      const still = reducedMotion.matches;
+      drawHeroRibbon(ctx, width, height, {
+        time: still ? 0 : time,
+        pointerX: stepSpring(x, target.x, dt, 13),
+        pointerY: stepSpring(y, target.y, dt, 13),
+        pointerStrength: still ? 0 : stepSpring(strength, target.strength, dt, 9),
+        colors,
+      });
+    });
+    const move = (event: PointerEvent) => {
+      if (!finePointer.matches || reducedMotion.matches || event.pointerType === 'touch') return;
+      const bounds = host.getBoundingClientRect();
+      target.x = event.clientX - bounds.left;
+      target.y = event.clientY - bounds.top;
+      if (target.strength === 0) {
+        x.value = target.x;
+        y.value = target.y;
+      }
+      target.strength = 1;
+    };
+    const leave = () => { target.strength = 0; };
+    host.addEventListener('pointermove', move, { passive: true });
+    host.addEventListener('pointerleave', leave);
+    finePointer.addEventListener('change', leave);
+    reducedMotion.addEventListener('change', leave);
+    return () => {
+      host.removeEventListener('pointermove', move);
+      host.removeEventListener('pointerleave', leave);
+      finePointer.removeEventListener('change', leave);
+      reducedMotion.removeEventListener('change', leave);
+      field?.dispose();
+    };
   }, []);
 
   return (
     <section className="hero" id="top" ref={section} aria-labelledby="hero-title">
-      <div className="hero-field" aria-hidden="true">
-        <canvas ref={canvas} />
-        <svg className="canvas-fallback" viewBox="0 0 900 420" preserveAspectRatio="none">
-          {Array.from({ length: 17 }, (_, i) => (
-            <path key={i} d={`M0 ${70 + i * 17} Q225 ${i * 17 - 55} 450 ${80 + i * 17} T900 ${70 + i * 17}`} />
-          ))}
-        </svg>
-      </div>
-      <div className="shell hero-inner">
+      <canvas className="hero-field" ref={canvas} aria-hidden="true" />
+      <div className="shell">
         <div className="hero-editorial">
-          <p className="eyebrow">{HERO_COPY.eyebrow}</p>
-          <h1 id="hero-title">
-            {HERO_COPY.headlineLines.map((line, index) => (
-              <span style={{ '--reveal-delay': `${index * 55}ms` } as CSSProperties} key={line}>{line}</span>
-            ))}
-          </h1>
-          <p className="hero-lead">{HERO_COPY.subtitle}</p>
-          <a className="primary-button" href="#lab">{HERO_COPY.primaryCta}<ArrowDownRight size={18} aria-hidden="true" /></a>
+          <p className="hero-kicker">{HERO_COPY.kicker}</p>
+          <h1 id="hero-title">{HERO_COPY.headlineLines.map(line => <span key={line}>{line}</span>)}</h1>
+          <p className="hero-lead">不修饰，不衰减，不妥协。在数字与模拟之间，我们用全分立多角度架构，只做一件事——把录音现场最本真的那一刻，毫发无损地还给听者。</p>
+          <div className="hero-actions">
+            <a className="primary-action" href="#cinema">{HERO_COPY.primaryCta}</a>
+            <a className="secondary-action" href="#family">{HERO_COPY.secondaryCta}</a>
+          </div>
         </div>
-        <dl className="hero-telemetry">
-          {HERO_COPY.secondaryMeta.map(spec => (
-            <div key={spec.label}><dt>{spec.label}</dt><dd>{spec.value}</dd></div>
-          ))}
-        </dl>
       </div>
-      <span className="hero-beam" aria-hidden="true" />
     </section>
   );
 }

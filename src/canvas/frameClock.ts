@@ -4,8 +4,8 @@ export const clamp = (value: number, min: number, max: number) =>
 export const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 export const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
 
-const paletteKeys = ['anchor', 'primary', 'accent', 'soft', 'highlight', 'trace-grid'] as const;
-type Palette = Record<(typeof paletteKeys)[number], string>;
+const paletteKeys = ['anchor', 'primary', 'accent', 'soft', 'highlight', 'trace-grid', 'muted'] as const;
+export type Palette = Record<(typeof paletteKeys)[number], string>;
 
 let palette: Palette;
 let paletteUntil = 0;
@@ -65,7 +65,7 @@ function redraw() {
 
 export function invalidatePalette() {
   paletteDirty = true;
-  paletteUntil = reducedMotion.matches ? 0 : performance.now() + 250;
+  paletteUntil = reducedMotion.matches ? 0 : performance.now() + 280;
   redraw();
 }
 

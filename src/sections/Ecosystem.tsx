@@ -1,33 +1,29 @@
-import { Layers3, MonitorSmartphone, Radio } from 'lucide-react';
 import { ECOSYSTEM_COPY } from '../content/catalog';
 
-const icons = [MonitorSmartphone, Radio, Layers3];
-
 export function Ecosystem() {
-  const { horizon } = ECOSYSTEM_COPY;
+  const { chapter, softwarePillars, horizon } = ECOSYSTEM_COPY;
   return (
-    <section id="ecosystem" className="section ecosystem-section" aria-labelledby="ecosystem-title">
+    <section className="wave-section ecosystem" id="horizon" aria-labelledby="horizon-title">
       <div className="shell">
-        <header className="section-heading">
-          <p className="eyebrow">{ECOSYSTEM_COPY.eyebrow}</p><h2 id="ecosystem-title">{ECOSYSTEM_COPY.title}</h2>
-        </header>
-        <div className="software-grid">
-          {ECOSYSTEM_COPY.softwarePillars.map((pillar, index) => {
-            const Icon = icons[index];
-            return <article className="software-card prism-surface" key={pillar.title}>
-              <Icon size={25} strokeWidth={1.3} aria-hidden="true" />
-              <p className="eyebrow">{pillar.badge}</p><h3>{pillar.title}</h3><p>{pillar.detail}</p>
-            </article>;
-          })}
-        </div>
-        <article className="horizon prism-surface">
-          <div className="horizon-light" aria-hidden="true" />
-          <div className="horizon-copy">
-            <p className="eyebrow">{horizon.badge}</p><h3>{horizon.title}</h3><p className="lead">{horizon.summary}</p>
+        <header className="wave-heading">
+          <div>
+            <p className="wave-chapter">{chapter}</p>
+            <h2 id="horizon-title">器物之外</h2>
           </div>
-          <dl className="horizon-meta">
-            {horizon.commitments.map(commitment => <div key={commitment.label}><dt>{commitment.label}</dt><dd>{commitment.value}</dd></div>)}
-          </dl>
+          <p className="wave-lead">{ECOSYSTEM_COPY.title}</p>
+        </header>
+        <div className="software-exhibits">
+          {softwarePillars.map(pillar => (
+            <article key={pillar.label}>
+              <h3>{pillar.title}</h3>
+              <p>{pillar.detail}</p>
+            </article>
+          ))}
+        </div>
+        <article className="horizon-panel">
+          <p className="wave-chapter">{horizon.label}</p>
+          <h3>把每一次物理进步，留给成熟的那一刻。</h3>
+          <p>六款核心器物已完成研发定型。接下来，我们会继续探索多角度声学重构、跨设备协同声场和下一代参考级分立拓扑。每一步都以成熟度为准。</p>
         </article>
       </div>
     </section>
