@@ -1,0 +1,117 @@
+@property --anchor {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #060709;
+}
+@property --primary {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #382910;
+}
+@property --accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #d4af37;
+}
+@property --soft {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #b9a778;
+}
+@property --highlight {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f3d98b;
+}
+
+:root,
+[data-theme="gold"] {
+  --anchor: #060709;
+  --primary: #382910;
+  --accent: #d4af37;
+  --soft: #b9a778;
+  --highlight: #f3d98b;
+}
+[data-theme="amber"] {
+  --anchor: #090706;
+  --primary: #3d2114;
+  --accent: #e8924f;
+  --soft: #bd8c72;
+  --highlight: #ffb978;
+}
+[data-theme="silver"] {
+  --anchor: #06080c;
+  --primary: #203248;
+  --accent: #a9c4de;
+  --soft: #91a6bd;
+  --highlight: #e2effc;
+}
+:root {
+  --canvas: var(--anchor);
+  --ambient: color-mix(in srgb, var(--primary) 72%, transparent);
+  --ink: #f4f1ea;
+  --muted: color-mix(in srgb, var(--ink) 72%, var(--anchor));
+  --focus: var(--highlight);
+  --glass-fill: color-mix(in srgb, var(--anchor) 76%, var(--primary));
+  --glass-veil: color-mix(in srgb, var(--glass-fill) 84%, transparent);
+  --glass-edge: color-mix(in srgb, var(--soft) 28%, transparent);
+  --glass-rim: color-mix(in srgb, var(--highlight) 30%, transparent);
+  --glass-sheen: color-mix(in srgb, var(--highlight) 22%, transparent);
+  --glass-caustic: color-mix(in srgb, var(--accent) 16%, transparent);
+  --glass-blur: 14px;
+  --glass-saturation: 135%;
+  --glass-radius: 24px;
+  --glass-shadow: 0 16px 40px rgb(0 0 0 / .46), inset 0 1px 0 var(--glass-rim);
+  --trace-reference: var(--soft);
+  --trace-kiku: var(--highlight);
+  --trace-vector: var(--accent);
+  --trace-grid: color-mix(in srgb, var(--soft) 18%, transparent);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  transition: --anchor 220ms ease, --primary 220ms ease, --accent 220ms ease,
+    --soft 220ms ease, --highlight 220ms ease;
+}
+
+.prism-surface,
+.floating-glass {
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--glass-radius);
+  box-shadow: var(--glass-shadow);
+}
+.prism-surface {
+  background: linear-gradient(155deg, var(--glass-fill), var(--canvas));
+}
+.floating-glass {
+  background: var(--glass-fill);
+}
+@supports (backdrop-filter: blur(1px)) {
+  .floating-glass {
+    background: var(--glass-veil);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+  }
+}
+
+.specular-sheen {
+  position: absolute;
+  z-index: 1;
+  inset: -15px;
+  background:
+    radial-gradient(ellipse at 50% 40%, var(--glass-sheen), transparent 60%),
+    linear-gradient(125deg, transparent 34%, var(--glass-caustic) 51%, transparent 68%);
+  mask-image: linear-gradient(#000, transparent 88%);
+  opacity: .36;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hardware-card:hover .specular-sheen { opacity: .72; }
+}
+@media (max-width: 760px) {
+  :root { --glass-blur: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { transition: none; }
+  .specular-sheen { transform: none; transition: none; }
+}
