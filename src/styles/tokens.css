@@ -1,0 +1,35 @@
+@property --anchor { syntax: "<color>"; inherits: true; initial-value: #0b0b0e; }
+@property --primary { syntax: "<color>"; inherits: true; initial-value: #f2efe9; }
+@property --soft { syntax: "<color>"; inherits: true; initial-value: #d6cfc2; }
+@property --accent { syntax: "<color>"; inherits: true; initial-value: #9d86f7; }
+@property --highlight { syntax: "<color>"; inherits: true; initial-value: #e5b887; }
+@property --paper { syntax: "<number>"; inherits: true; initial-value: 0; }
+
+:root {
+  color-scheme: dark;
+  --anchor: #0b0b0e;
+  --primary: #f2efe9;
+  --soft: #d6cfc2;
+  --accent: #9d86f7;
+  --highlight: #e5b887;
+  --paper: 0;
+  --muted: color-mix(in srgb, var(--primary) 69%, var(--anchor));
+  --trace-grid: color-mix(in srgb, var(--primary) 21%, transparent);
+  --edge: clamp(24px, 4.3vw, 92px);
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  --song: "Songti SC", "STSong", "Noto Serif SC", "Noto Serif CJK SC", "Source Han Serif SC", SimSun, serif;
+  --roman: "Iowan Old Style", "Baskerville", "Times New Roman", serif;
+  --curve: cubic-bezier(.22,.68,.28,1);
+  transition: --anchor 280ms var(--curve), --primary 280ms var(--curve), --soft 280ms var(--curve),
+    --accent 280ms var(--curve), --highlight 280ms var(--curve), --paper 280ms var(--curve);
+}
+
+:root[data-theme="ivory"] {
+  color-scheme: light;
+  --anchor: #f5f2eb;
+  --primary: #161519;
+  --soft: #e9e4da;
+  --accent: #674fc2;
+  --highlight: #b68756;
+  --paper: 1;
+}
