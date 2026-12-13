@@ -1,65 +1,88 @@
 import { useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
-import { Layers3 } from 'lucide-react';
+import type { KeyboardEvent } from 'react';
 import { CABLE_COPY, CABLE_GALLERY } from '../content/catalog';
-import type { CableShowcaseItem } from '../content/catalog';
-import { useScrollProgress } from '../components/ScrollProgress';
 
-function CableExhibit({ cable }: { cable: CableShowcaseItem }) {
-  const ref = useRef<HTMLElement>(null);
-  const [active, setActive] = useState(0);
-  useScrollProgress(ref, '--peel-progress');
-  return (
-    <article className="cable-exhibit" ref={ref} aria-labelledby={`cable-${cable.id}`}>
-      <figure className="cable-figure" data-active-layer={active}>
-        <img
-          className="cable-image"
-          src={cable.image}
-          alt={cable.alt}
-          decoding="async"
-          width={cable.id === 'firework' ? 2400 : 2250}
-          height={cable.id === 'firework' ? 1245 : 1140}
-        />
-        <div className="peel-reticles" aria-hidden="true">
-          {cable.callouts.map(callout => (
-            <span
-              key={callout.depthIndex}
-              className="peel-zone"
-              data-depth={callout.depthIndex}
-              data-active={active === callout.depthIndex}
-            />
-          ))}
-        </div>
-      </figure>
-      <div className="cable-detail">
-        <p className="eyebrow">{cable.zhCategory}</p>
-        <h3 id={`cable-${cable.id}`}>{cable.name}</h3>
-        <p className="cable-headline">{cable.headline}</p>
-        <p>{cable.summary}</p>
-        <div className="cable-layers" role="group" aria-label={CABLE_COPY.layers}>
-          {cable.callouts.map(callout => (
-            <button type="button" key={callout.layer} aria-pressed={active === callout.depthIndex}
-              aria-controls={`layer-${cable.id}`} onClick={() => setActive(callout.depthIndex)}>
-              <Layers3 size={15} aria-hidden="true" />{callout.layer}
-            </button>
-          ))}
-        </div>
-        <div className="cable-callout" id={`layer-${cable.id}`} aria-live="polite"
-          style={{ '--layer-shift': `${12 * active}px` } as CSSProperties}>
-          <h4>{cable.callouts[active].title}</h4>
-          <p>{cable.callouts[active].detail}</p>
-        </div>
-      </div>
-    </article>
-  );
-}
+const reticles: Record<string, readonly [number, number, number]> = {
+  firework: [72, 43, 28],
+  'ultimate-ii': [69, 48, 84],
+  'penta-shield': [82, 51, 22],
+};
 
 export function CableGallery() {
+  const [active, setActive] = useState(0);
+  const [layer, setLayer] = useState(0);
+  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const cable = CABLE_GALLERY[active];
+  const callout = cable.callouts[layer];
+
+  function selectCable(index: number) {
+    if (index === active) return;
+    setActive(index);
+    setLayer(0);
+  }
+
+  function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const count = CABLE_GALLERY.length;
+    let next: number;
+    switch (event.key) {
+      case 'ArrowRight': next = (index + 1) % count; break;
+      case 'ArrowLeft': next = (index + count - 1) % count; break;
+      case 'Home': next = 0; break;
+      case 'End': next = count - 1; break;
+      default: return;
+    }
+    event.preventDefault();
+    selectCable(next);
+    tabs.current[next]?.focus();
+  }
+
   return (
-    <section id="cables" className="section cable-section" aria-labelledby="cables-title">
+    <section className="wave-section cable-gallery" id="cables" aria-labelledby="cables-title">
       <div className="shell">
-        <header className="section-heading"><p className="eyebrow">{CABLE_COPY.eyebrow}</p><h2 id="cables-title">{CABLE_COPY.title}</h2></header>
-        <div className="cable-gallery">{CABLE_GALLERY.map(cable => <CableExhibit key={cable.id} cable={cable} />)}</div>
+        <header className="wave-heading">
+          <div>
+            <p className="wave-chapter">{CABLE_COPY.chapter}</p>
+            <h2 id="cables-title">线材的科学</h2>
+          </div>
+          <p className="wave-lead">{CABLE_COPY.lead}</p>
+        </header>
+        <div className="wave-switcher cable-switcher" role="tablist" aria-label="Ultimate Design 线材展品">
+          {CABLE_GALLERY.map((item, index) => (
+            <button key={item.id} type="button" id={`cable-tab-${item.id}`} role="tab"
+              aria-controls="cable-exhibit" aria-selected={index === active}
+              tabIndex={index === active ? 0 : -1} ref={element => { tabs.current[index] = element; }}
+              onClick={() => selectCable(index)} onKeyDown={event => navigate(event, index)}>{item.name}</button>
+          ))}
+        </div>
+        <div id="cable-exhibit" role="tabpanel" aria-labelledby={`cable-tab-${cable.id}`}>
+          <div className="cable-plate">
+            {CABLE_GALLERY.map((item, index) => (
+              <figure key={item.id} className="cable-render" aria-hidden={index !== active} data-active={index === active}>
+                <img src={item.image} alt={item.alt} decoding="async" />
+              </figure>
+            ))}
+            <div className="cable-reticle" aria-hidden="true" style={{ left: `${reticles[cable.id][callout.depthIndex]}%` }} />
+          </div>
+          <div className="cable-annotation">
+            <div className="cable-intro">
+              <p className="wave-chapter">{cable.zhCategory}</p>
+              <h3>{cable.headline}</h3>
+              <p>{cable.summary}</p>
+            </div>
+            <div className="cable-layers">
+              <div className="wave-switcher" role="group" aria-label="结构剖面">
+                {cable.callouts.map((item, index) => (
+                  <button key={item.layer} type="button" aria-pressed={layer === index}
+                    aria-controls="cable-detail" onClick={() => setLayer(index)}>{item.layer}</button>
+                ))}
+              </div>
+              <div id="cable-detail" aria-live="polite">
+                <h4>{callout.title}</h4>
+                <p>{callout.detail}</p>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );
